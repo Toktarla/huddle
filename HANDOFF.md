@@ -41,8 +41,12 @@ randomness/timers on the server. Views must never leak secrets before the reveal
   hold-to-peek reminders), drawing drafts per stroke.
 - **Ковчег-7 core: agent was still running at handoff time.** Check for its
   result message and its files before assuming anything.
-- **Ковчег-7 procedures (all 16): agent was still running at handoff time.**
-  Same check. Interface between the two is fixed in
+- **Ковчег-7 procedures: reported done by its agent.** All 18 procedures from the
+  current §6.6 (the spec file lists 18, not the 16 in the launch prompt; the
+  agent followed the file and replaced the old placeholder IDs/settings),
+  254 tests, typecheck, Chrome live-match check of `bomb` only. Minor
+  deviation: in `horseRace` any participant may press start (`ProcedureContext`
+  has no `hostId`). Interface between core and procedures is fixed in
   `packages/engine/src/games/kovcheg/procedure.ts` and
   `apps/web/src/games/kovcheg/procedures/types.ts`; screenshots via
   `npx tsx tools/shots.ts --game kovcheg --procedure <id> ...`.
@@ -85,10 +89,10 @@ Swarm brief given to every agent: `docs/implementation-brief.md`
 
 ## Resume steps, in order
 
-1. Look for the two Ковчег result messages in the chat. If missing and their
-   files look unfinished, re-launch those two agents with
+1. Look for the Ковчег core result message in the chat (procedures are done).
+   If missing and its files look unfinished, re-launch that agent with
    `docs/implementation-brief.md` plus the game-specific prompts (same
-   ownership split as below). Do not redo the three finished games.
+   ownership split as below). Do not redo the four finished parts (Ранжир, Прикинь, Подмена, procedures).
 2. `npm run typecheck`, `npm test`, `npm run build`. Fix integration errors:
    platform files belong to the main agent; game files to their owners.
 3. Browser QA per game:
