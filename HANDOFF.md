@@ -1,6 +1,6 @@
 # Huddle — session handoff
 
-Updated: 2026-12-30, about 14:40 (UTC+5). Purpose: if this session stops for any
+Updated: 2026-12-30, about 15:45 (UTC+5). Integration green; balance decision and local playtest are next. Purpose: if this session stops for any
 reason (token limit, smart-router limit, or a manual stop), the next session
 resumes from this file instead of redoing work. Keep this file current at every
 milestone; do not wait until the limit is imminent.
@@ -39,8 +39,12 @@ randomness/timers on the server. Views must never leak secrets before the reveal
 - **Подмена: reported done by its agent.** 129 tests, typecheck, Chrome at
   4/7/8 players. All 4 modes, secrecy hardening (identical neutral role cards,
   hold-to-peek reminders), drawing drafts per stroke.
-- **Ковчег-7 core: agent was still running at handoff time.** Check for its
-  result message and its files before assuming anything.
+- **Ковчег-7 core: reported done by its agent.** Plays rollcall-to-results
+  with the real Procedures; 426 Ковчег tests (core + procedures), Chrome
+  full matches at 5, 7, 10 players. Balance: at default bot accuracy the
+  human escape rate is in the 61-84% target (69-77%), but at 90% accuracy
+  it is 90-95% and takeovers nearly vanish. Whether to harden the escape
+  for strong groups is the user's pending decision; spec numbers unchanged.
 - **Ковчег-7 procedures: reported done by its agent.** All 18 procedures from the
   current §6.6 (the spec file lists 18, not the 16 in the launch prompt; the
   agent followed the file and replaced the old placeholder IDs/settings),
@@ -50,11 +54,13 @@ randomness/timers on the server. Views must never leak secrets before the reveal
   `packages/engine/src/games/kovcheg/procedure.ts` and
   `apps/web/src/games/kovcheg/procedures/types.ts`; screenshots via
   `npx tsx tools/shots.ts --game kovcheg --procedure <id> ...`.
-- **Not yet done by the main agent:** independent full `typecheck` + `test` +
-  `build` after all five agents finished, and the final browser QA pass
-  (full matches, reconnect in every phase, host controls, "again"/"other
-  game", results posters with real scores). Agent-reported green is not
-  treated as verified until this runs.
+- **Main-agent integration: DONE 2026-12-30 ~15:41.** `npm run typecheck`
+  clean, `npm run build` ok, `npm test` 690/690 passed (18 files), and a
+  Ковчег browser smoke run (7 players, first 10 phases) reported 0 layout
+  or console problems. Each game agent also ran its own Chrome checks.
+  Still owed during the local playtest: reconnect in every phase, host
+  controls inside games, "Ещё раз" / "Другая игра", results with real
+  (non-skipped) scores, sound/video playback, real-phone LAN join.
 
 Swarm brief given to every agent: `docs/implementation-brief.md`
 (copy of the original `/tmp/huddle-brief.md`).
@@ -63,14 +69,14 @@ Swarm brief given to every agent: `docs/implementation-brief.md`
 
 - Local repo initialized; branch `main`; remote
   `https://github.com/Toktarla/huddle.git`.
-- Pushed so far: `a12316b` "first commit" (README only) plus this handoff.
-- Everything else (code, assets ~104 MB total, largest file a 19 MB video,
-  well under GitHub's 100 MB/file limit) is still uncommitted on purpose:
-  do not commit until integration is green.
-- No secret-like filenames found. `gh` CLI is not installed, so repo
-  visibility is unverified. Advice already given to the user: make the repo
-  private before pushing code (it contains question banks with answers and
-  planning docs).
+- Pushed so far: README, this handoff, and the swarm brief (docs commits).
+- All code and assets (~104 MB, largest file a 19 MB video, well under
+  GitHub's 100 MB/file limit) are committed locally only, on top of the
+  pushed docs commits. Do not push them until the repo is private.
+- No secret-like filenames found. Repo visibility confirmed PUBLIC on
+  2026-12-30: an unauthenticated request to api.github.com/repos/Toktarla/huddle
+  returned 200. The user was told to make it private before the code push
+  (it contains question banks with answers and planning docs).
 
 ## Model quota and fallback
 
@@ -105,11 +111,9 @@ Swarm brief given to every agent: `docs/implementation-brief.md`
 
 ## Resume steps, in order
 
-1. Look for the Ковчег core result message in the chat (procedures are done).
-   If missing and its files look unfinished, re-launch that agent with
-   `docs/implementation-brief.md` plus the game-specific prompts (same
-   ownership split as below). Do not redo the four finished parts (Ранжир, Прикинь, Подмена, procedures).
-2. `npm run typecheck`, `npm test`, `npm run build`. Fix integration errors:
+1. All five agents have reported done and integration passed (step 2).
+   If code changed since, re-run step 2 before continuing.
+2. `npm run typecheck`, `npm test`, `npm run build`. (Done 2026-12-30 ~15:41: clean, 690/690 tests, build ok.) Fix integration errors:
    platform files belong to the main agent; game files to their owners.
 3. Browser QA per game:
    `npx tsx tools/shots.ts --game <id> --players 7 --phases 14 --out .shots/<id>-7`
@@ -138,6 +142,20 @@ Swarm brief given to every agent: `docs/implementation-brief.md`
 
 - Reconnect mid-match in every phase, host controls inside games, TV audio
   and video playback: coded and partly exercised, not yet finally verified.
+- Ковчег in a browser: phone reload mid-match and Опекун pause lines not
+  yet tested. Repeated pauses inside one phase repeat the same Опекун line
+  (the platform does not notify the game about pauses).
+- `horseRace` procedure: any participant may press the start button
+  (`ProcedureContext` has no `hostId`), not only the host.
+- Platform: first place receives an evening star even when nobody escapes
+  in Ковчег. Confirm this is intended.
+- Tech debt: the Ковчег engine `game.ts` is about 524 lines; split the
+  escape logic into its own module when next touching it.
+- `tools/shots.ts` hung once during a run (the match kept going); add an
+  overall timeout. `.shots/` is gitignored but had grown to about 1.3 GB
+  of regenerable screenshots by 2026-12-30; safe to delete.
+- Balance decision pending (see Ковчег core bullet): default bots are in
+  target, expert bots escape too easily at 90-95%.
 - `docs/plan.md` and `docs/tz.*` are partly superseded by
   `docs/06-cursor-master-prompt.md`; delete or archive them when convenient.
 - Generated `*.g.dart` files must never be edited (standing user rule; none
