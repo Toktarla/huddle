@@ -72,6 +72,22 @@ Swarm brief given to every agent: `docs/implementation-brief.md`
   private before pushing code (it contains question banks with answers and
   planning docs).
 
+## Model quota and fallback
+
+- User report, 2026-12-30 14:39 (UTC+5): about $20/month plan, renews and
+  resets 18 Jan 2027 (UTC); Grok Models quota at 14% remaining.
+- Policy: default (non-Grok) models first. Only if a non-Grok model or agent
+  hits its limit, fall back to Grok for the remaining critical work:
+  subagents launched with model `grok-4.7-high` (small fixes:
+  `grok-4.7-high-fast`).
+- The Grok quota is scarce: reserve it for finishing blocked work,
+  integration fixes, and the final handoff. Defer optional polish and
+  extra QA rounds until it resets on 18 Jan 2027 or the primary quota
+  is back.
+- The main session's own model cannot be switched by the agent mid-session;
+  the fallback applies to subagent launches and to the user's/smart-router's
+  model choice for the main session.
+
 ## Decisions already taken (do not relitigate silently)
 
 - No-repeat content pool: when exhausted, only the older half is released.
